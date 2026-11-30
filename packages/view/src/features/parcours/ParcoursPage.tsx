@@ -14,7 +14,7 @@ import {
 import { ParcoursTable } from "./components/ParcoursTable"
 import { ParcoursToolbar } from "./components/ParcoursToolbar"
 import type { Parcours } from "./services/parcoursService"
-import { useDialogTarget } from "./hooks/useDialogTarget"
+import { useDialogTarget } from "@/hooks/useDialogTarget"
 import { useParcours } from "./hooks/useParcours"
 import { useParcoursExplorer } from "./hooks/useParcoursExplorer"
 

@@ -8,6 +8,7 @@ import {
   type Parcours,
 } from "../services/parcoursService"
 import { PARCOURS_QUERY_KEY } from "./useParcours"
+import { UE_PARCOURS_QUERY_KEY } from "@/features/ues/hooks/useUes"
 
 export const PARCOURS_MUTATION_KEY = ["parcours-mutation"] as const
 
@@ -16,6 +17,7 @@ function useResyncIfGone() {
   return (error: unknown) => {
     if (error instanceof ApiError && error.status === 404) {
       queryClient.invalidateQueries({ queryKey: PARCOURS_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: UE_PARCOURS_QUERY_KEY })
     }
   }
 }
@@ -37,10 +39,13 @@ export function useUpdateParcours() {
     mutationKey: PARCOURS_MUTATION_KEY,
     mutationFn: ({ id, data }: { id: number; data: NewParcours }) =>
       updateParcours(id, data),
-    onSuccess: (updated) =>
+    onSuccess: async (updated) => {
       queryClient.setQueryData<Parcours[]>(PARCOURS_QUERY_KEY, (old) =>
         old?.map((p) => (p.id === updated.id ? updated : p)),
-      ),
+      )
+      // Le nom et l'année du parcours sont affichés dans les associations des UE.
+      await queryClient.invalidateQueries({ queryKey: UE_PARCOURS_QUERY_KEY })
+    },
     onError: resyncIfGone,
   })
 }
@@ -51,10 +56,13 @@ export function useDeleteParcours() {
   return useMutation({
     mutationKey: PARCOURS_MUTATION_KEY,
     mutationFn: deleteParcours,
-    onSuccess: (_data, id) =>
+    onSuccess: async (_data, id) => {
       queryClient.setQueryData<Parcours[]>(PARCOURS_QUERY_KEY, (old) =>
         old?.filter((p) => p.id !== id),
-      ),
+      )
+      // Le backend retire les associations liées au parcours supprimé.
+      await queryClient.invalidateQueries({ queryKey: UE_PARCOURS_QUERY_KEY })
+    },
     onError: resyncIfGone,
   })
 }

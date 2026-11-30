@@ -1,12 +1,5 @@
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { EntityPaginationNav } from "@/components/shared/EntityPaginationNav"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   PAGE_SIZES,
   type PageSize,
@@ -46,38 +39,20 @@ export function ParcoursPagination({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {PAGE_SIZES.map((s) => (
-                <SelectItem key={s} value={String(s)}>
-                  {s}
+              {PAGE_SIZES.map((pageSize) => (
+                <SelectItem key={pageSize} value={String(pageSize)}>
+                  {pageSize}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </label>
 
-        <nav aria-label="Pagination" className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => onPage(page - 1)}
-            disabled={page <= 1}
-            aria-label="Page précédente"
-          >
-            <ChevronLeft />
-          </Button>
-          <span className="min-w-20 text-center tabular-nums">
-            Page {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => onPage(page + 1)}
-            disabled={page >= totalPages}
-            aria-label="Page suivante"
-          >
-            <ChevronRight />
-          </Button>
-        </nav>
+        <EntityPaginationNav
+          page={page}
+          totalPages={totalPages}
+          onPage={onPage}
+        />
       </div>
     </div>
   )

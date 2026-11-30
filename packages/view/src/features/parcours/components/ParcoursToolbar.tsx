@@ -1,6 +1,6 @@
-import { Search, X } from "lucide-react"
+import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { EntitySearchField } from "@/components/shared/EntitySearchField"
 import {
   Select,
   SelectContent,
@@ -56,27 +56,13 @@ export function ParcoursToolbar({
 
   return (
     <div className="flex flex-col gap-3 border-b px-4 py-4 md:flex-row md:items-center md:px-6">
-      <div className="relative flex-1">
-        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-        <Input
-          type="search"
-          value={query.q}
-          onChange={(e) => onSearch(e.target.value)}
-          placeholder="Rechercher un parcours…"
-          aria-label="Rechercher un parcours par nom"
-          className="px-8 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query.q !== "" && (
-          <button
-            type="button"
-            onClick={() => onSearch("")}
-            aria-label="Effacer la recherche"
-            className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5"
-          >
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
+      <EntitySearchField
+        className="flex-1"
+        value={query.q}
+        onChange={onSearch}
+        placeholder="Rechercher un parcours…"
+        ariaLabel="Rechercher un parcours par nom"
+      />
 
       <div
         role="group"

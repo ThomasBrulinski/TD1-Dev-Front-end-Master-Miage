@@ -19,6 +19,7 @@ type ConfirmDialogProps = {
   cancelLabel?: string
   pendingLabel?: string
   isPending: boolean
+  confirmDisabled?: boolean
   errorMessage?: string | null
   onConfirm: () => void
   onCancel: () => void
@@ -32,6 +33,7 @@ export function ConfirmDialog({
   cancelLabel = "Annuler",
   pendingLabel = "Suppression…",
   isPending,
+  confirmDisabled = false,
   errorMessage,
   onConfirm,
   onCancel,
@@ -73,7 +75,7 @@ export function ConfirmDialog({
             type="button"
             variant="destructive"
             onClick={onConfirm}
-            disabled={isPending}
+            disabled={isPending || confirmDisabled}
           >
             {isPending && <Loader2 className="animate-spin" />}
             {isPending

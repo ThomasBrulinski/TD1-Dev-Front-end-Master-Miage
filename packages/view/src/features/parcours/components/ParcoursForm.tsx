@@ -1,11 +1,8 @@
 import { type FormEvent } from "react"
-import { CircleAlert, Loader2 } from "lucide-react"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { DialogFooter } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { EntityFormFooter } from "@/components/shared/EntityFormFooter"
+import { EntityTextField } from "@/components/shared/EntityTextField"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
 
 type ParcoursFormProps = {
   nom: string
@@ -36,18 +33,15 @@ export function ParcoursForm({
 }: ParcoursFormProps) {
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-5">
-      <div className="grid gap-2">
-        <Label htmlFor="nomParcours">Nom du parcours *</Label>
-        <Input
-          id="nomParcours"
-          placeholder="Ex. : Systèmes d'information"
-          value={nom}
-          onChange={(event) => setNom(event.target.value)}
-          disabled={isPending}
-          aria-invalid={errors.nom ? true : undefined}
-        />
-        {errors.nom && <p className="text-destructive text-sm">{errors.nom}</p>}
-      </div>
+      <EntityTextField
+        id="nomParcours"
+        label="Nom du parcours *"
+        placeholder="Ex. : Systèmes d'information"
+        value={nom}
+        onChange={setNom}
+        error={errors.nom}
+        disabled={isPending}
+      />
 
       <div className="grid gap-2">
         <Label>Année de formation *</Label>
@@ -78,30 +72,13 @@ export function ParcoursForm({
         )}
       </div>
 
-      {errorMessage && (
-        <Alert variant="destructive">
-          <CircleAlert />
-          <AlertTitle>L'enregistrement a échoué.</AlertTitle>
-          <AlertDescription>
-            {errorMessage} Votre saisie a été conservée.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={isPending}
-        >
-          Annuler
-        </Button>
-        <Button type="submit" disabled={isPending || submitDisabled}>
-          {isPending && <Loader2 className="animate-spin" />}
-          {isPending ? "Enregistrement…" : submitLabel}
-        </Button>
-      </DialogFooter>
+      <EntityFormFooter
+        isPending={isPending}
+        errorMessage={errorMessage}
+        submitLabel={submitLabel}
+        submitDisabled={submitDisabled}
+        onCancel={onCancel}
+      />
     </form>
   )
 }

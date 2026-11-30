@@ -1,8 +1,8 @@
-import { Gauge, GraduationCap, House, type LucideIcon } from "lucide-react"
+import { BookOpenCheck, Gauge, GraduationCap, House, type LucideIcon } from "lucide-react"
 import { features } from "@/config/features"
 
 export type NavItem = {
-  to: "/" | "/parcours" | "/exercices"
+  to: "/" | "/parcours" | "/ues" | "/exercices"
   label: string
   icon: LucideIcon
   enabled?: boolean
@@ -12,6 +12,7 @@ export type NavItem = {
 const allNavItems: NavItem[] = [
   { to: "/", label: "Accueil", icon: House },
   { to: "/parcours", label: "Parcours", icon: GraduationCap },
+  { to: "/ues", label: "Unités d'enseignement", icon: BookOpenCheck },
   {
     to: "/exercices",
     label: "Exercices Perf",
