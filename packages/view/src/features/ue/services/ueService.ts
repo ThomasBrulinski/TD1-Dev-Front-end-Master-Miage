@@ -21,6 +21,12 @@ type UeWithParcours = Ue & {
   }>
 }
 
+/** Message lisible quand l'UE (ou le parcours visé) a disparu côté serveur. */
+const UE_GONE =
+  "Cette UE n'existe plus : elle a peut-être été supprimée par un autre gestionnaire."
+const LINK_GONE =
+  "Cette UE ou ce parcours n'existe plus : la liste a été actualisée."
+
 export function getUes(): Promise<Ue[]> {
   return apiRequest<Ue[]>("/ues", {
     fallbackMessage: "Impossible de charger les UE.",
@@ -44,6 +50,7 @@ export async function updateUe(
     method: "PUT",
     json: payload,
     fallbackMessage: "L'UE n'a pas pu être modifiée.",
+    notFoundMessage: UE_GONE,
   })
   return data.ue
 }
@@ -52,6 +59,7 @@ export async function deleteUe(id: number): Promise<void> {
   await apiRequest<{ message: string }>(`/ues/${id}`, {
     method: "DELETE",
     fallbackMessage: "L'UE n'a pas pu être supprimée.",
+    notFoundMessage: UE_GONE,
   })
 }
 
@@ -82,6 +90,7 @@ export async function setUeParcours(
       method: "PUT",
       json: { parcoursIds },
       fallbackMessage: "Les attributions n'ont pas pu être enregistrées.",
+      notFoundMessage: UE_GONE,
     },
   )
   return data.ue.enseigneeDans.map((p) => p.id)
@@ -98,5 +107,6 @@ export async function detachUeFromParcours(
   await apiRequest<{ message: string }>(`/ues/${ueId}/parcours/${parcoursId}`, {
     method: "DELETE",
     fallbackMessage: "L'UE n'a pas pu être retirée de ce parcours.",
+    notFoundMessage: LINK_GONE,
   })
 }

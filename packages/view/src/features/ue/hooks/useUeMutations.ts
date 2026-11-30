@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast"
-import { getErrorMessage } from "@/lib/api"
+import { ApiError, getErrorMessage } from "@/lib/api"
 import { parcoursKeys, ueKeys } from "@/lib/queryKeys"
 import {
   createUe,
@@ -32,6 +32,18 @@ function invalidateAttributions(queryClient: QueryClient, ueId: number) {
     queryClient.invalidateQueries({ queryKey: ueKeys.parcours(ueId) }),
     queryClient.invalidateQueries({ queryKey: parcoursKeys.details() }),
   ])
+}
+
+/**
+ * Un 404 signifie que notre affichage est périmé (UE ou parcours supprimé par
+ * un autre gestionnaire) : on recharge les listes pour refléter l'état réel,
+ * comme le fait `main` pour les parcours.
+ */
+function resyncIfGone(queryClient: QueryClient, error: unknown) {
+  if (error instanceof ApiError && error.isNotFound) {
+    queryClient.invalidateQueries({ queryKey: ueKeys.list() })
+    queryClient.invalidateQueries({ queryKey: parcoursKeys.list() })
+  }
 }
 
 export function useCreateUe(onDone?: (ue: Ue) => void) {
@@ -68,6 +80,7 @@ export function useUpdateUe(onDone?: (ue: Ue) => void) {
       })
       onDone?.(ue)
     },
+    onError: (error) => resyncIfGone(queryClient, error),
   })
 }
 
@@ -91,6 +104,7 @@ export function useDeleteUe(onDone?: () => void) {
       })
       onDone?.()
     },
+    onError: (error) => resyncIfGone(queryClient, error),
   })
 }
 
@@ -115,6 +129,7 @@ export function useSetUeParcours(onDone?: () => void) {
       onDone?.()
     },
     onError: (error) => {
+      resyncIfGone(queryClient, error)
       toast.add({
         title: "Attributions non enregistrées",
         description: getErrorMessage(error),
@@ -141,6 +156,7 @@ export function useDetachUeParcours() {
     },
     onError: async (error, { ueId }) => {
       // L'affichage doit refléter l'état réel du serveur, même après un échec.
+      resyncIfGone(queryClient, error)
       await invalidateAttributions(queryClient, ueId)
       toast.add({
         title: "Retrait impossible",
