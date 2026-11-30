@@ -370,6 +370,18 @@ const server = serve({
             return Response.json({ error: "UE not found" }, { status: 404 })
           }
 
+          // Le numéro d'UE est unique : on renvoie un conflit explicite
+          // plutôt que de laisser la contrainte SQL échouer en 500.
+          if (body.numeroUe) {
+            const duplicate = getUeByNumero(body.numeroUe)
+            if (duplicate && duplicate.id !== id) {
+              return Response.json(
+                { error: "UE with this numeroUe already exists" },
+                { status: 409 }
+              )
+            }
+          }
+
           const updated = updateUe(id, body)
           if (!updated) {
             return Response.json(

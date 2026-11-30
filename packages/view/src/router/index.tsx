@@ -4,6 +4,8 @@ import { ExercicesPage } from "@/features/exercices/ExercicesPage"
 import { HomePage } from "@/features/home/HomePage"
 import { ParcoursPage } from "@/features/parcours/ParcoursPage"
 import { parcoursSearchSchema } from "@/features/parcours/lib/parcoursSearchParams"
+import { UePage } from "@/features/ue/UePage"
+import { ueSearchSchema } from "@/features/ue/lib/ueSearchParams"
 import {
   createRootRoute,
   createRoute,
@@ -29,6 +31,13 @@ const parcoursRoute = createRoute({
   component: ParcoursPage,
 })
 
+const uesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ues",
+  validateSearch: ueSearchSchema,
+  component: UePage,
+})
+
 const exercicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/exercices",
@@ -42,6 +51,7 @@ const exercicesRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   parcoursRoute,
+  uesRoute,
   exercicesRoute,
 ])
 

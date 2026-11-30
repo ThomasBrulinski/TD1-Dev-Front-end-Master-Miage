@@ -1,0 +1,151 @@
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { toast } from "@/components/ui/toast"
+import { parcoursKeys } from "@/features/parcours/api"
+import {
+  createUe,
+  deleteUe,
+  detachUeFromParcours,
+  setUeParcours,
+  updateUe,
+  type Ue,
+  type UePayload,
+} from "../services/ueService"
+import { ueKeys } from "./useUes"
+
+/**
+ * Invalidations : on ne recharge que ce qui a réellement changé.
+ *
+ * - une UE créée / modifiée / supprimée → la liste des UE ;
+ * - une attribution changée → les parcours de cette UE, plus les
+ *   sous-ressources des parcours (leurs UE), mais **pas** la liste des
+ *   parcours, qui n'est pas affectée.
+ */
+function invalidateUeList(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: ueKeys.list() })
+}
+
+function invalidateAttributions(queryClient: QueryClient, ueId: number) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ueKeys.parcours(ueId) }),
+    queryClient.invalidateQueries({ queryKey: parcoursKeys.details() }),
+  ])
+}
+
+export function useCreateUe(onDone?: (ue: Ue) => void) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: UePayload) => createUe(payload),
+    onSuccess: async (ue) => {
+      await invalidateUeList(queryClient)
+      toast.add({
+        title: "UE créée",
+        description: `L'UE ${ue.numeroUe} « ${ue.intitule} » a été créée.`,
+        type: "success",
+      })
+      onDone?.(ue)
+    },
+  })
+}
+
+export function useUpdateUe(onDone?: (ue: Ue) => void) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: UePayload }) =>
+      updateUe(id, payload),
+    onSuccess: async (ue) => {
+      await invalidateUeList(queryClient)
+      toast.add({
+        title: "UE modifiée",
+        description: `Les informations de ${ue.numeroUe} ont été enregistrées.`,
+        type: "success",
+      })
+      onDone?.(ue)
+    },
+  })
+}
+
+export function useDeleteUe(onDone?: () => void) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (ue: Ue) => deleteUe(ue.id),
+    onSuccess: async (_data, ue) => {
+      // Les attributions de l'UE supprimée n'ont plus de raison d'être en cache.
+      queryClient.removeQueries({ queryKey: ueKeys.detail(ue.id) })
+      await Promise.all([
+        invalidateUeList(queryClient),
+        queryClient.invalidateQueries({ queryKey: parcoursKeys.details() }),
+      ])
+      toast.add({
+        title: "UE supprimée",
+        description: `L'UE ${ue.numeroUe} a été supprimée et retirée de ses parcours.`,
+        type: "success",
+      })
+      onDone?.()
+    },
+  })
+}
+
+/** Remplacement complet des attributions : une seule requête. */
+export function useSetUeParcours(onDone?: () => void) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ ueId, parcoursIds }: { ueId: number; parcoursIds: number[] }) =>
+      setUeParcours(ueId, parcoursIds),
+    onSuccess: async (ids, { ueId }) => {
+      await invalidateAttributions(queryClient, ueId)
+      toast.add({
+        title: "Attributions enregistrées",
+        description:
+          ids.length === 0
+            ? "Cette UE n'est plus attribuée à aucun parcours."
+            : `Cette UE est désormais enseignée dans ${ids.length} parcours.`,
+        type: "success",
+      })
+      onDone?.()
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Attributions non enregistrées",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Une erreur inattendue est survenue.",
+        type: "error",
+      })
+    },
+  })
+}
+
+/** Opération unitaire : retrait d'un seul parcours depuis la liste. */
+export function useDetachUeParcours() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ ueId, parcoursId }: { ueId: number; parcoursId: number; label: string }) =>
+      detachUeFromParcours(ueId, parcoursId),
+    onSuccess: async (_data, { ueId, label }) => {
+      await invalidateAttributions(queryClient, ueId)
+      toast.add({
+        title: "UE retirée du parcours",
+        description: `L'UE n'est plus enseignée dans « ${label} ».`,
+        type: "success",
+      })
+    },
+    onError: async (error, { ueId }) => {
+      // L'affichage doit refléter l'état réel du serveur, même après un échec.
+      await invalidateAttributions(queryClient, ueId)
+      toast.add({
+        title: "Retrait impossible",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Une erreur inattendue est survenue.",
+        type: "error",
+      })
+    },
+  })
+}
