@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast"
-import { parcoursKeys } from "@/features/parcours/api"
+import { getErrorMessage } from "@/lib/api"
+import { parcoursKeys, ueKeys } from "@/lib/queryKeys"
 import {
   createUe,
   deleteUe,
@@ -10,7 +11,9 @@ import {
   type Ue,
   type UePayload,
 } from "../services/ueService"
-import { ueKeys } from "./useUes"
+
+/** Permet aux modales de savoir qu'un enregistrement est en cours (useIsMutating). */
+export const UE_MUTATION_KEY = ["ue-mutation"] as const
 
 /**
  * Invalidations : on ne recharge que ce qui a réellement changé.
@@ -35,6 +38,7 @@ export function useCreateUe(onDone?: (ue: Ue) => void) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    mutationKey: UE_MUTATION_KEY,
     mutationFn: (payload: UePayload) => createUe(payload),
     onSuccess: async (ue) => {
       await invalidateUeList(queryClient)
@@ -52,6 +56,7 @@ export function useUpdateUe(onDone?: (ue: Ue) => void) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    mutationKey: UE_MUTATION_KEY,
     mutationFn: ({ id, payload }: { id: number; payload: UePayload }) =>
       updateUe(id, payload),
     onSuccess: async (ue) => {
@@ -70,6 +75,7 @@ export function useDeleteUe(onDone?: () => void) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    mutationKey: UE_MUTATION_KEY,
     mutationFn: (ue: Ue) => deleteUe(ue.id),
     onSuccess: async (_data, ue) => {
       // Les attributions de l'UE supprimée n'ont plus de raison d'être en cache.
@@ -93,6 +99,7 @@ export function useSetUeParcours(onDone?: () => void) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    mutationKey: UE_MUTATION_KEY,
     mutationFn: ({ ueId, parcoursIds }: { ueId: number; parcoursIds: number[] }) =>
       setUeParcours(ueId, parcoursIds),
     onSuccess: async (ids, { ueId }) => {
@@ -110,10 +117,7 @@ export function useSetUeParcours(onDone?: () => void) {
     onError: (error) => {
       toast.add({
         title: "Attributions non enregistrées",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Une erreur inattendue est survenue.",
+        description: getErrorMessage(error),
         type: "error",
       })
     },
@@ -140,10 +144,7 @@ export function useDetachUeParcours() {
       await invalidateAttributions(queryClient, ueId)
       toast.add({
         title: "Retrait impossible",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Une erreur inattendue est survenue.",
+        description: getErrorMessage(error),
         type: "error",
       })
     },

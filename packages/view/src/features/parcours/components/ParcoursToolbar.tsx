@@ -2,8 +2,8 @@ import {
   DataToolbar,
   sortOptionValue,
   type SortOption,
-} from "@/components/data/DataToolbar"
-import { ToggleFilter } from "@/components/data/ToggleFilter"
+} from "@/components/shared/DataToolbar"
+import { ToggleFilter } from "@/components/shared/ToggleFilter"
 import type { SortDir } from "@/lib/collection/collection"
 import {
   ANNEE_OPTIONS,

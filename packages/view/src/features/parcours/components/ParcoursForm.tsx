@@ -5,8 +5,8 @@ import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { FormErrorAlert } from "@/components/data/FormErrorAlert"
-import { FormField } from "@/components/data/FormField"
+import { FormErrorAlert } from "@/components/shared/FormErrorAlert"
+import { FormField } from "@/components/shared/FormField"
 
 type ParcoursFormProps = {
   nom: string
@@ -15,7 +15,9 @@ type ParcoursFormProps = {
   setAnnee: (value: string) => void
   errors: { nom?: string; annee?: string }
   isPending: boolean
-  error: unknown
+  errorMessage: string | null
+  submitLabel: string
+  submitDisabled?: boolean
   onSubmit: (e: FormEvent) => void
   onCancel: () => void
 }
@@ -27,7 +29,9 @@ export function ParcoursForm({
   setAnnee,
   errors,
   isPending,
-  error,
+  errorMessage,
+  submitLabel,
+  submitDisabled = false,
   onSubmit,
   onCancel,
 }: ParcoursFormProps) {
@@ -74,7 +78,10 @@ export function ParcoursForm({
         )}
       </div>
 
-      <FormErrorAlert title="Le parcours n'a pas été créé." error={error} />
+      <FormErrorAlert
+        title="L'enregistrement a échoué."
+        message={errorMessage}
+      />
 
       <DialogFooter>
         <Button
@@ -85,9 +92,9 @@ export function ParcoursForm({
         >
           Annuler
         </Button>
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" disabled={isPending || submitDisabled}>
           {isPending && <Loader2 className="animate-spin" />}
-          {isPending ? "Enregistrement…" : "Créer le parcours"}
+          {isPending ? "Enregistrement…" : submitLabel}
         </Button>
       </DialogFooter>
     </form>

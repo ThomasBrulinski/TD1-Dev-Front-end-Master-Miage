@@ -6,11 +6,11 @@ Page `/ues` : CRUD complet des unités d'enseignement et attribution aux parcour
 
 ## 1. Réutilisation : ce qui a été repris, généralisé, ou laissé de côté
 
-L'exercice précédent avait produit une liste de parcours avec recherche, filtre, tri,
-pagination dans l'URL, modale de création et notifications. Tout cela était écrit **pour les
-parcours**. La première étape a donc été d'extraire la mécanique de l'entité, puis de
-rebrancher la page Parcours dessus — pour prouver que la factorisation tient, et pas
-seulement qu'elle existe.
+Les exercices précédents avaient produit une page Parcours complète : liste avec recherche,
+filtre, tri, pagination dans l'URL, formulaire unique création/modification, suppression
+confirmée en deux temps, notifications. Tout cela était écrit **pour les parcours**. La
+première étape a donc été d'extraire la mécanique de l'entité, puis de rebrancher la page
+Parcours dessus — pour prouver que la factorisation tient, et pas seulement qu'elle existe.
 
 ### Repris tel quel
 
@@ -18,19 +18,22 @@ Les primitives `components/ui/*` (shadcn / Base UI), le layout (`PageContainer`,
 `PageHeader`, `Card`), la sidebar, le système de toasts, la convention de dossiers
 `features/<entité>/{components,hooks,lib,services}`.
 
-### Rendu générique (`lib/collection`, `hooks/`, `components/data`)
+### Rendu générique (`lib/collection`, `lib/queryKeys`, `hooks/`, `components/shared`)
 
 | Avant (parcours uniquement) | Après (partagé) |
 | --- | --- |
 | `parcoursQuery.ts` : filtre + tri + pagination codés sur `Parcours` | `lib/collection/collection.ts` : `queryCollection<T, Q>` piloté par une `CollectionSpec<T, Q>` |
 | `parcoursSearchParams.ts` : conversion URL ↔ état écrite à la main | `lib/collection/searchParams.ts` : `baseSearchShape`, `searchToQuery`, `queryToSearch` génériques |
 | `useParcoursExplorer` | `hooks/useCollectionExplorer` |
-| `ParcoursTable` (JSX figé) | `components/data/DataTable` piloté par une liste de colonnes |
-| `ParcoursPagination` | `components/data/DataPagination` |
-| `ParcoursToolbar` | `components/data/DataToolbar` + `ToggleFilter` (les filtres propres à l'entité passent par un slot) |
-| `ParcoursStates` | `components/data/ListStates` (libellés en props) |
-| — | `FormDialog`, `ConfirmDialog`, `FormField`, `FormErrorAlert` (nouveaux, mais partagés dès le premier jour) |
-| `fetch` + `throw new Error("…")` | `lib/api.ts` : `apiRequest` + `ApiError` porteuse du statut HTTP |
+| `ParcoursTable` (JSX figé) | `components/shared/DataTable` piloté par une liste de colonnes |
+| `ParcoursPagination` | `components/shared/DataPagination` |
+| `ParcoursToolbar` | `components/shared/DataToolbar` + `ToggleFilter` (les filtres propres à l'entité passent par un slot) |
+| `ParcoursStates` | `components/shared/ListStates` (libellés en props) |
+| `ConfirmDialog` (écrit pour la suppression de parcours) | repris tel quel pour la suppression d'UE |
+| `useDialogTarget` (dans `features/parcours/hooks`) | remonté dans `hooks/`, utilisé par les deux pages |
+| — | `FormDialog`, `FormField`, `FormErrorAlert`, partagés par les deux formulaires |
+| `ApiError` + `assertOk` dans `parcoursService` | `lib/api.ts` : `apiRequest` + `ApiError` porteuse du statut HTTP, pour toutes les entités |
+| clés de cache en dur dans chaque hook | `lib/queryKeys.ts` : registre hiérarchique partagé |
 
 La `CollectionSpec` est le point clé : elle dit **où chercher** (`searchFields`),
 **quoi filtrer** (`matches`) et **comment comparer** (`comparators`). Le moteur, lui,
@@ -46,6 +49,9 @@ n'en sache quoi que ce soit.
   mêmes règles. Seuls `FormField`, `FormErrorAlert` et `FormDialog` sont communs. Un
   « form builder » générique aurait été plus difficile à lire que deux formulaires simples.
 - **Les cartes mobiles.** Trop liées au contenu de chaque entité pour mériter une abstraction.
+- **La confirmation en deux temps** de la suppression d'un parcours. C'est un choix propre aux
+  parcours (supprimer un parcours casse les inscriptions et les attributions) ; l'UE se
+  contente d'une confirmation unique qui nomme les parcours impactés.
 
 ### Volume réellement nouveau
 
@@ -58,8 +64,8 @@ de colonnes.
 ### Une troisième entité (étudiants)
 
 Elle demanderait : un `services/etudiantService.ts`, une `CollectionSpec`, un schéma de
-search params, une liste de colonnes, des hooks de mutation, une page. Aucun fichier
-partagé à modifier.
+search params, une liste de colonnes, des hooks de mutation, une page. Seul `lib/queryKeys.ts`
+serait à compléter, pour que les autres entités puissent invalider ses données.
 
 ---
 
@@ -109,6 +115,10 @@ résultats sans ambiguïté.
 
 ### Clés de cache hiérarchiques
 
+Elles vivent dans `lib/queryKeys.ts`, et pas dans chaque feature : parcours et UE sont liés,
+donc chacun doit pouvoir invalider les données de l'autre. Les garder dans les features
+créerait une dépendance circulaire entre elles. Les clés sont un contrat partagé.
+
 ```
 ["parcours", "list"]                      ["ues", "list"]
 ["parcours", "detail", 3]                 ["ues", "detail", 7]
@@ -122,6 +132,8 @@ Chaque mutation invalide exactement son périmètre :
 | Créer / modifier une UE | `["ues","list"]` | les attributions (inchangées) |
 | Supprimer une UE | `["ues","list"]`, `["parcours","detail"]` + `removeQueries(["ues","detail",id])` | `["parcours","list"]` |
 | Changer les attributions | `["ues","detail",id,"parcours"]`, `["parcours","detail"]` | `["ues","list"]`, `["parcours","list"]` |
+| Modifier un parcours | rien : `setQueryData` écrit le parcours à jour dans la liste | tout le reste |
+| Supprimer un parcours | `["ues","detail"]` (le backend casse les attributions en cascade) + `setQueryData` sur la liste | `["ues","list"]` |
 
 ### Pas de parcours fantôme, pas de nom périmé
 
@@ -132,10 +144,15 @@ noms et les années sont lus dans `["parcours","list"]`, seule source de vérit�
 Conséquences directes :
 
 - un parcours **renommé** s'affiche immédiatement à jour sur la page UE, sans invalider une
-  seule requête d'attribution ;
+  seule requête d'attribution : la mutation écrit le parcours à jour dans la liste
+  (`setQueryData`), et les badges relisent ce nom ;
 - un parcours **supprimé** disparaît des badges par simple filtrage (`id` introuvable dans
   la liste), même si le cache de la relation n'a pas encore été rafraîchi. Aucun nom
-  obsolète ne peut être affiché, par construction.
+  obsolète ne peut être affiché, par construction. L'invalidation de `["ues","detail"]`
+  par la suppression de parcours vient en complément, pour recaler le nombre d'attributions.
+
+Les deux cas ont été vérifiés dans l'application : renommer puis supprimer un parcours
+attribué à deux UE met la page UE à jour sans rechargement et sans parcours fantôme.
 
 La page UE n'importe que `features/parcours/api.ts` (le type, `useParcours`, `parcoursKeys`,
 `formatAnnee`) : elle ne dépend d'aucun composant ni d'aucun détail interne de la page Parcours.
@@ -217,8 +234,8 @@ l'édition ; faire porter au backend un numéro de version et renvoyer 409 en ca
 - **Pas de filtre « UE par parcours ».** Il supposerait de connaître les attributions de
   **toutes** les UE, ce qui contredit le chargement borné à la page visible. Il viendrait
   naturellement avec l'endpoint `?include=parcours` ci-dessus.
-- **Suppression d'un parcours pendant que la page UE est ouverte** : il n'existe pas encore
-  d'écran de suppression de parcours. Le jour où il existera, sa mutation devra invalider
-  `["ues","detail"]`. L'affichage, lui, est déjà protégé (identifiants seulement).
+- **Le compteur d'attributions après suppression d'un parcours** est recalé par une
+  invalidation, donc par un aller-retour réseau. Les badges, eux, sont corrects
+  immédiatement (ils sont filtrés sur la liste des parcours).
 - **Recherche non « debouncée »** : chaque frappe réécrit l'URL. Sans effet réseau puisque
   le filtrage est local, mais à revoir si la recherche passait côté serveur.

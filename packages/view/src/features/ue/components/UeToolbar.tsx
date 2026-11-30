@@ -1,4 +1,4 @@
-import { DataToolbar, sortOptionValue } from "@/components/data/DataToolbar"
+import { DataToolbar, sortOptionValue } from "@/components/shared/DataToolbar"
 import type { SortDir } from "@/lib/collection/collection"
 import { UE_SORT_OPTIONS, type UeQuery, type UeSortKey } from "../lib/ueQuery"
 

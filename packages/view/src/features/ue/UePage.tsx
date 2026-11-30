@@ -1,14 +1,15 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { BookMarked, Plus } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Card, PageContainer, PageHeader } from "@/components/layout/Page"
-import { DataPagination } from "@/components/data/DataPagination"
+import { Button } from "@/components/ui/button"
+import { DataPagination } from "@/components/shared/DataPagination"
 import {
   ListEmpty,
   ListError,
   ListLoading,
   ListNoResults,
-} from "@/components/data/ListStates"
+} from "@/components/shared/ListStates"
+import { useDialogTarget } from "@/hooks/useDialogTarget"
 import { UeCards } from "./components/UeCards"
 import { UeDeleteDialog } from "./components/UeDeleteDialog"
 import { UeFormDialog } from "./components/UeFormDialog"
@@ -22,23 +23,16 @@ import type { Ue } from "./services/ueService"
 
 const EMPTY: never[] = []
 
-/**
- * Une seule information d'état d'édition, détenue par la page : quelle UE est
- * en cours de création, de modification, d'attribution ou de suppression.
- * Les modales sont contrôlées et ne savent rien du reste de la liste.
- */
-type Dialog =
-  | { kind: "create" }
-  | { kind: "edit"; ue: Ue }
-  | { kind: "assign"; ue: Ue }
-  | { kind: "delete"; ue: Ue }
-  | null
-
 export function UePage() {
   const { data, isPending, isError, isRefetching, refetch } = useUes()
   const explorer = useUeExplorer(data ?? EMPTY)
   const { query, result } = explorer
-  const [dialog, setDialog] = useState<Dialog>(null)
+
+  // Une modale, un `useDialogTarget` : la page est le seul endroit qui sait
+  // quelle UE est en cours de modification, d'attribution ou de suppression.
+  const formDialog = useDialogTarget<Ue | null>(null)
+  const assignDialog = useDialogTarget<Ue | null>(null)
+  const deleteDialog = useDialogTarget<Ue | null>(null)
 
   // On ne charge les attributions que des UE réellement affichées.
   const visibleIds = useMemo(
@@ -50,7 +44,12 @@ export function UePage() {
   const hasData = !isPending && !isError
   const isListEmpty = hasData && result.totalAll === 0
   const noResults = hasData && !isListEmpty && result.totalFiltered === 0
-  const close = () => setDialog(null)
+
+  const rowActions = {
+    onEdit: formDialog.show,
+    onAssign: assignDialog.show,
+    onDelete: deleteDialog.show,
+  }
 
   return (
     <PageContainer>
@@ -58,7 +57,7 @@ export function UePage() {
         title="Unités d'enseignement"
         description="Créez les UE et indiquez dans quels parcours elles sont enseignées."
         actions={
-          <Button type="button" onClick={() => setDialog({ kind: "create" })}>
+          <Button type="button" onClick={() => formDialog.show(null)}>
             <Plus />
             Nouvelle UE
           </Button>
@@ -94,7 +93,7 @@ export function UePage() {
                 type="button"
                 variant="outline"
                 className="mt-2"
-                onClick={() => setDialog({ kind: "create" })}
+                onClick={() => formDialog.show(null)}
               >
                 <Plus />
                 Créer une UE
@@ -118,18 +117,14 @@ export function UePage() {
                 query={query}
                 onSort={explorer.toggleSort}
                 parcoursIndex={parcoursIndex}
-                onEdit={(ue) => setDialog({ kind: "edit", ue })}
-                onAssign={(ue) => setDialog({ kind: "assign", ue })}
-                onDelete={(ue) => setDialog({ kind: "delete", ue })}
+                {...rowActions}
               />
             </div>
             <div className="md:hidden">
               <UeCards
                 ues={result.items}
                 parcoursIndex={parcoursIndex}
-                onEdit={(ue) => setDialog({ kind: "edit", ue })}
-                onAssign={(ue) => setDialog({ kind: "assign", ue })}
-                onDelete={(ue) => setDialog({ kind: "delete", ue })}
+                {...rowActions}
               />
             </div>
             <DataPagination
@@ -142,38 +137,30 @@ export function UePage() {
         )}
       </Card>
 
-      {/* Les modales sont montées à la demande : la `key` garantit un
-          formulaire remis à zéro à chaque ouverture. */}
-      {dialog?.kind === "create" && (
-        <UeFormDialog key="create" ue={null} open onClose={close} />
-      )}
-      {dialog?.kind === "edit" && (
-        <UeFormDialog
-          key={`edit-${dialog.ue.id}`}
-          ue={dialog.ue}
-          open
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === "assign" && (
-        <UeParcoursDialog
-          key={`assign-${dialog.ue.id}`}
-          ue={dialog.ue}
-          currentIds={parcoursIndex.ids(dialog.ue.id)}
-          parcoursList={parcoursIndex.parcoursList}
-          open
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === "delete" && (
-        <UeDeleteDialog
-          key={`delete-${dialog.ue.id}`}
-          ue={dialog.ue}
-          parcours={parcoursIndex.get(dialog.ue.id).parcours}
-          open
-          onClose={close}
-        />
-      )}
+      <UeFormDialog
+        open={formDialog.open}
+        ue={formDialog.target}
+        onClose={formDialog.hide}
+      />
+      <UeParcoursDialog
+        open={assignDialog.open}
+        ue={assignDialog.target}
+        currentIds={
+          assignDialog.target ? parcoursIndex.ids(assignDialog.target.id) : EMPTY
+        }
+        parcoursList={parcoursIndex.parcoursList}
+        onClose={assignDialog.hide}
+      />
+      <UeDeleteDialog
+        open={deleteDialog.open}
+        ue={deleteDialog.target}
+        parcours={
+          deleteDialog.target
+            ? parcoursIndex.get(deleteDialog.target.id).parcours
+            : EMPTY
+        }
+        onClose={deleteDialog.hide}
+      />
     </PageContainer>
   )
 }

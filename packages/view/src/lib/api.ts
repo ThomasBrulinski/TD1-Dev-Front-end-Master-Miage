@@ -21,6 +21,21 @@ export class ApiError extends Error {
   get isNotFound(): boolean {
     return this.status === 404
   }
+
+  /** Statut 0 : la requête n'a même pas abouti (serveur arrêté, réseau coupé). */
+  get isOffline(): boolean {
+    return this.status === 0
+  }
+}
+
+const OFFLINE_MESSAGE =
+  "Impossible de joindre le serveur. Vérifiez qu'il est démarré."
+
+/** Message affichable pour n'importe quelle erreur de mutation. */
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message
+  if (error instanceof Error) return error.message
+  return "Une erreur inattendue est survenue."
 }
 
 export const apiFetch = async (
@@ -45,6 +60,8 @@ type RequestOptions = Omit<RequestInit, "body"> & {
   json?: unknown
   /** Message affiché si le serveur ne renvoie pas de détail exploitable. */
   fallbackMessage: string
+  /** Message spécifique au 404 : « cet élément n'existe plus ». */
+  notFoundMessage?: string
 }
 
 /**
@@ -53,7 +70,7 @@ type RequestOptions = Omit<RequestInit, "body"> & {
  */
 export async function apiRequest<T>(
   endpoint: string,
-  { json, fallbackMessage, ...options }: RequestOptions
+  { json, fallbackMessage, notFoundMessage, ...options }: RequestOptions
 ): Promise<T> {
   let response: Response
   try {
@@ -63,12 +80,15 @@ export async function apiRequest<T>(
     })
   } catch {
     // Panne réseau / serveur arrêté : pas de statut HTTP exploitable.
-    throw new ApiError(0, "Le serveur est injoignable. Vérifiez qu'il est démarré.")
+    throw new ApiError(0, OFFLINE_MESSAGE)
   }
 
   const payload = await response.json().catch(() => null)
 
   if (!response.ok) {
+    if (response.status === 404 && notFoundMessage) {
+      throw new ApiError(404, notFoundMessage)
+    }
     const detail =
       payload && typeof payload === "object" && "error" in payload
         ? String((payload as { error: unknown }).error)

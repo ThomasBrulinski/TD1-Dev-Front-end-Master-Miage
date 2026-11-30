@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import { ApiError } from "@/lib/api"
+import { ApiError, getErrorMessage } from "@/lib/api"
 import type { Ue } from "../services/ueService"
 import { useCreateUe, useUpdateUe } from "./useUeMutations"
 import {
@@ -31,6 +31,11 @@ export function useUeForm(ue: Ue | null, onDone: () => void) {
   const isConflict =
     mutation.error instanceof ApiError && mutation.error.isConflict
 
+  const isDirty =
+    !isEdit ||
+    numeroUe.trim().toUpperCase() !== ue.numeroUe ||
+    intitule.trim() !== ue.intitule
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const payload = normalizeUePayload({ numeroUe, intitule })
@@ -38,11 +43,14 @@ export function useUeForm(ue: Ue | null, onDone: () => void) {
     setErrors(nextErrors)
     if (nextErrors.numeroUe || nextErrors.intitule) return
 
-    if (isEdit) {
-      update.mutate({ id: ue.id, payload })
-    } else {
-      create.mutate(payload)
+    // Rien n'a changé : inutile d'appeler le serveur.
+    if (isEdit && !isDirty) {
+      onDone()
+      return
     }
+
+    if (isEdit) update.mutate({ id: ue.id, payload })
+    else create.mutate(payload)
   }
 
   /** Modifier le numéro efface le conflit : le message ne doit pas « coller ». */
@@ -63,12 +71,14 @@ export function useUeForm(ue: Ue | null, onDone: () => void) {
     intitule,
     setNumeroUe: changeNumeroUe,
     setIntitule: changeIntitule,
+    isDirty,
     fieldErrors: {
       numeroUe: errors.numeroUe ?? (isConflict ? CONFLICT_MESSAGE : undefined),
       intitule: errors.intitule,
     } satisfies UeFieldErrors,
     /** Le conflit est affiché sur le champ, pas en bandeau d'erreur. */
-    submitError: isConflict ? null : mutation.error,
+    errorMessage:
+      mutation.isError && !isConflict ? getErrorMessage(mutation.error) : null,
     isPending: mutation.isPending,
     handleSubmit,
   }

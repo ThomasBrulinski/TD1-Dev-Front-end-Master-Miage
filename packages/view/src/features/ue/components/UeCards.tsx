@@ -2,7 +2,7 @@ import { formatDate } from "@/lib/collection/collection"
 import type { UeParcoursIndex } from "../hooks/useUeParcours"
 import type { Ue } from "../services/ueService"
 import { UeParcoursCell } from "./UeParcoursCell"
-import { UeRowActions } from "./UeRowActions"
+import { UeRowActions, type UeActions } from "./UeRowActions"
 
 /** Même contenu que le tableau, empilé, pour les petits écrans. */
 export function UeCards({
@@ -11,12 +11,9 @@ export function UeCards({
   onEdit,
   onAssign,
   onDelete,
-}: {
+}: UeActions & {
   ues: Ue[]
   parcoursIndex: UeParcoursIndex
-  onEdit: (ue: Ue) => void
-  onAssign: (ue: Ue) => void
-  onDelete: (ue: Ue) => void
 }) {
   return (
     <ul className="divide-y">
@@ -31,9 +28,9 @@ export function UeCards({
             </div>
             <UeRowActions
               ue={ue}
-              onEdit={() => onEdit(ue)}
-              onAssign={() => onAssign(ue)}
-              onDelete={() => onDelete(ue)}
+              onEdit={onEdit}
+              onAssign={onAssign}
+              onDelete={onDelete}
             />
           </div>
           <UeParcoursCell

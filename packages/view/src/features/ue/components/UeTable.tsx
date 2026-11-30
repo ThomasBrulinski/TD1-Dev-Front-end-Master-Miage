@@ -1,19 +1,16 @@
-import { DataTable, type DataColumn } from "@/components/data/DataTable"
+import { DataTable, type DataColumn } from "@/components/shared/DataTable"
 import { formatDate } from "@/lib/collection/collection"
 import type { UeParcoursIndex } from "../hooks/useUeParcours"
-import type { UeSortKey } from "../lib/ueQuery"
+import type { UeQuery, UeSortKey } from "../lib/ueQuery"
 import type { Ue } from "../services/ueService"
 import { UeParcoursCell } from "./UeParcoursCell"
-import { UeRowActions } from "./UeRowActions"
+import { UeRowActions, type UeActions } from "./UeRowActions"
 
-type UeTableProps = {
+type UeTableProps = UeActions & {
   ues: Ue[]
-  query: { sort: UeSortKey; dir: "asc" | "desc" }
+  query: Pick<UeQuery, "sort" | "dir">
   onSort: (sort: UeSortKey) => void
   parcoursIndex: UeParcoursIndex
-  onEdit: (ue: Ue) => void
-  onAssign: (ue: Ue) => void
-  onDelete: (ue: Ue) => void
 }
 
 export function UeTable({
@@ -25,8 +22,6 @@ export function UeTable({
   onAssign,
   onDelete,
 }: UeTableProps) {
-  // Les colonnes dépendent des callbacks de la page : elles sont décrites ici,
-  // le rendu (tri, en-têtes, aria-sort) reste dans DataTable.
   const columns: Array<DataColumn<Ue, UeSortKey>> = [
     {
       id: "numero",
@@ -64,14 +59,14 @@ export function UeTable({
       id: "actions",
       header: "Actions",
       srOnlyHeader: true,
-      headClassName: "w-32",
+      headClassName: "w-36",
       className: "text-right",
       cell: (ue) => (
         <UeRowActions
           ue={ue}
-          onEdit={() => onEdit(ue)}
-          onAssign={() => onAssign(ue)}
-          onDelete={() => onDelete(ue)}
+          onEdit={onEdit}
+          onAssign={onAssign}
+          onDelete={onDelete}
         />
       ),
     },

@@ -2,8 +2,13 @@ import { Badge } from "@/components/ui/badge"
 import { formatDate } from "@/lib/collection/collection"
 import type { Parcours } from "../services/parcoursService"
 import { formatAnnee } from "../lib/parcoursLabels"
+import { ParcoursRowActions, type ParcoursActions } from "./ParcoursRowActions"
 
-export function ParcoursCards({ parcours }: { parcours: Parcours[] }) {
+export function ParcoursCards({
+  parcours,
+  onEdit,
+  onDelete,
+}: ParcoursActions & { parcours: Parcours[] }) {
   return (
     <ul className="divide-y">
       {parcours.map((item) => (
@@ -18,6 +23,11 @@ export function ParcoursCards({ parcours }: { parcours: Parcours[] }) {
             </p>
           </div>
           <Badge variant="secondary">{formatAnnee(item.anneeFormation)}</Badge>
+          <ParcoursRowActions
+            parcours={item}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
         </li>
       ))}
     </ul>

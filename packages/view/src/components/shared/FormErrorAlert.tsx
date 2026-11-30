@@ -2,22 +2,18 @@ import { CircleAlert } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 /**
- * Message d'échec d'une mutation, affiché dans le formulaire (et non en toast)
+ * Échec d'une mutation, affiché dans le formulaire (et non en toast fugace)
  * pour rester à côté du champ à corriger : la saisie est conservée et
  * l'utilisateur peut réessayer.
  */
 export function FormErrorAlert({
   title,
-  error,
+  message,
 }: {
   title: string
-  error: unknown
+  message: string | null | undefined
 }) {
-  if (!error) return null
-  const message =
-    error instanceof Error
-      ? error.message
-      : "Une erreur inattendue est survenue."
+  if (!message) return null
 
   return (
     <Alert variant="destructive">

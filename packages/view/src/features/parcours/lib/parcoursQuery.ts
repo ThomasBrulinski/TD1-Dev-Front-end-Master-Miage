@@ -4,7 +4,7 @@ import {
   type BaseQuery,
   type CollectionSpec,
 } from "@/lib/collection/collection"
-import type { SortOption } from "@/components/data/DataToolbar"
+import type { SortOption } from "@/components/shared/DataToolbar"
 import type { Parcours } from "../services/parcoursService"
 
 export type ParcoursSortKey = "nom" | "annee" | "date"

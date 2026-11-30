@@ -1,18 +1,22 @@
-import { GraduationCap } from "lucide-react"
+import { GraduationCap, Plus } from "lucide-react"
 import { Card, PageContainer, PageHeader } from "@/components/layout/Page"
-import { DataPagination } from "@/components/data/DataPagination"
+import { Button } from "@/components/ui/button"
+import { DataPagination } from "@/components/shared/DataPagination"
 import {
   ListEmpty,
   ListError,
   ListLoading,
   ListNoResults,
-} from "@/components/data/ListStates"
-import { AddParcoursModal } from "./components/AddParcoursModal"
+} from "@/components/shared/ListStates"
+import { useDialogTarget } from "@/hooks/useDialogTarget"
+import { DeleteParcoursDialog } from "./components/DeleteParcoursDialog"
 import { ParcoursCards } from "./components/ParcoursCards"
+import { ParcoursFormDialog } from "./components/ParcoursFormDialog"
 import { ParcoursTable } from "./components/ParcoursTable"
 import { ParcoursToolbar } from "./components/ParcoursToolbar"
 import { useParcours } from "./hooks/useParcours"
 import { useParcoursExplorer } from "./hooks/useParcoursExplorer"
+import type { Parcours } from "./services/parcoursService"
 
 const EMPTY: never[] = []
 
@@ -20,6 +24,9 @@ export function ParcoursPage() {
   const { data, isPending, isError, isRefetching, refetch } = useParcours()
   const explorer = useParcoursExplorer(data ?? EMPTY)
   const { query, result } = explorer
+
+  const formDialog = useDialogTarget<Parcours | null>(null)
+  const deleteDialog = useDialogTarget<Parcours | null>(null)
 
   const hasData = !isPending && !isError
   const isListEmpty = hasData && result.totalAll === 0
@@ -30,7 +37,12 @@ export function ParcoursPage() {
       <PageHeader
         title="Parcours"
         description="Consultez, recherchez et organisez les parcours de formation."
-        actions={<AddParcoursModal />}
+        actions={
+          <Button type="button" onClick={() => formDialog.show(null)}>
+            <Plus />
+            Nouveau parcours
+          </Button>
+        }
       />
 
       <Card className="overflow-hidden p-0">
@@ -58,11 +70,23 @@ export function ParcoursPage() {
             icon={<GraduationCap className="size-8" />}
             title="Aucun parcours pour le moment."
             description="Utilisez « Nouveau parcours » pour créer le premier."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-2"
+                onClick={() => formDialog.show(null)}
+              >
+                <Plus />
+                Créer un parcours
+              </Button>
+            }
           />
         )}
         {noResults && (
           <ListNoResults
             title="Aucun parcours ne correspond à vos critères."
+            description="Modifiez votre recherche ou retirez le filtre."
             onReset={explorer.resetCriteria}
           />
         )}
@@ -74,10 +98,16 @@ export function ParcoursPage() {
                 parcours={result.items}
                 query={query}
                 onSort={explorer.toggleSort}
+                onEdit={formDialog.show}
+                onDelete={deleteDialog.show}
               />
             </div>
             <div className="md:hidden">
-              <ParcoursCards parcours={result.items} />
+              <ParcoursCards
+                parcours={result.items}
+                onEdit={formDialog.show}
+                onDelete={deleteDialog.show}
+              />
             </div>
             <DataPagination
               result={result}
@@ -88,6 +118,17 @@ export function ParcoursPage() {
           </>
         )}
       </Card>
+
+      <ParcoursFormDialog
+        open={formDialog.open}
+        parcours={formDialog.target}
+        onClose={formDialog.hide}
+      />
+      <DeleteParcoursDialog
+        open={deleteDialog.open}
+        parcours={deleteDialog.target}
+        onClose={deleteDialog.hide}
+      />
     </PageContainer>
   )
 }
