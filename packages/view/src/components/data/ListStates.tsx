@@ -1,8 +1,13 @@
 import type { ReactNode } from "react"
-import { CircleAlert, GraduationCap, SearchX } from "lucide-react"
+import { CircleAlert, SearchX } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-function StateBlock({
+/**
+ * États d'une liste (chargement, erreur, vide, aucun résultat), paramétrés par
+ * des libellés. Les deux pages partagent ces blocs : seuls les textes et
+ * l'icône changent.
+ */
+export function StateBlock({
   icon,
   title,
   children,
@@ -20,15 +25,16 @@ function StateBlock({
   )
 }
 
-export function ParcoursLoading() {
+export function ListLoading({
+  label,
+  rows = 5,
+}: {
+  label: string
+  rows?: number
+}) {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label="Chargement des parcours"
-      className="divide-y"
-    >
-      {Array.from({ length: 5 }).map((_, i) => (
+    <div role="status" aria-busy="true" aria-label={label} className="divide-y">
+      {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
           className="flex items-center justify-between gap-4 px-6 py-4"
@@ -37,22 +43,24 @@ export function ParcoursLoading() {
           <div className="bg-muted h-5 w-10 animate-pulse rounded-full" />
         </div>
       ))}
-      <span className="sr-only">Chargement des parcours…</span>
+      <span className="sr-only">{label}…</span>
     </div>
   )
 }
 
-export function ParcoursError({
+export function ListError({
+  title,
   onRetry,
   isRetrying,
 }: {
+  title: string
   onRetry: () => void
   isRetrying: boolean
 }) {
   return (
     <StateBlock
       icon={<CircleAlert className="text-destructive size-8" />}
-      title="Impossible de charger les parcours."
+      title={title}
     >
       <p className="text-muted-foreground text-sm">
         Vérifiez que le serveur est démarré, puis réessayez.
@@ -69,28 +77,37 @@ export function ParcoursError({
   )
 }
 
-export function ParcoursEmpty() {
+export function ListEmpty({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  action?: ReactNode
+}) {
   return (
-    <StateBlock
-      icon={<GraduationCap className="size-8" />}
-      title="Aucun parcours pour le moment."
-    >
-      <p className="text-muted-foreground text-sm">
-        Utilisez « Nouveau parcours » pour créer le premier.
-      </p>
+    <StateBlock icon={icon} title={title}>
+      <p className="text-muted-foreground text-sm">{description}</p>
+      {action}
     </StateBlock>
   )
 }
 
-export function ParcoursNoResults({ onReset }: { onReset: () => void }) {
+export function ListNoResults({
+  title,
+  description = "Modifiez votre recherche ou retirez les filtres.",
+  onReset,
+}: {
+  title: string
+  description?: string
+  onReset: () => void
+}) {
   return (
-    <StateBlock
-      icon={<SearchX className="size-8" />}
-      title="Aucun parcours ne correspond à vos critères."
-    >
-      <p className="text-muted-foreground text-sm">
-        Modifiez votre recherche ou retirez le filtre.
-      </p>
+    <StateBlock icon={<SearchX className="size-8" />} title={title}>
+      <p className="text-muted-foreground text-sm">{description}</p>
       <Button variant="outline" className="mt-2" onClick={onReset}>
         Réinitialiser les critères
       </Button>

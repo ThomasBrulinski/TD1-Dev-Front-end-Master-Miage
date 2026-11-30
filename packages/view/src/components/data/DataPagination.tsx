@@ -9,23 +9,23 @@ import {
 } from "@/components/ui/select"
 import {
   PAGE_SIZES,
+  type PageResult,
   type PageSize,
-  type ParcoursPageResult,
-} from "../lib/parcoursQuery"
+} from "@/lib/collection/collection"
 
-type ParcoursPaginationProps = {
-  result: ParcoursPageResult
+type DataPaginationProps<T> = {
+  result: PageResult<T>
   size: PageSize
   onPage: (page: number) => void
   onSize: (size: PageSize) => void
 }
 
-export function ParcoursPagination({
+export function DataPagination<T>({
   result,
   size,
   onPage,
   onSize,
-}: ParcoursPaginationProps) {
+}: DataPaginationProps<T>) {
   const { page, totalPages, from, to, totalFiltered, totalAll } = result
 
   return (

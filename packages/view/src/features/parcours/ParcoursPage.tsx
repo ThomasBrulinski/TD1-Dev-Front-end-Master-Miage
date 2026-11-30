@@ -1,13 +1,14 @@
+import { GraduationCap } from "lucide-react"
 import { Card, PageContainer, PageHeader } from "@/components/layout/Page"
+import { DataPagination } from "@/components/data/DataPagination"
+import {
+  ListEmpty,
+  ListError,
+  ListLoading,
+  ListNoResults,
+} from "@/components/data/ListStates"
 import { AddParcoursModal } from "./components/AddParcoursModal"
 import { ParcoursCards } from "./components/ParcoursCards"
-import { ParcoursPagination } from "./components/ParcoursPagination"
-import {
-  ParcoursEmpty,
-  ParcoursError,
-  ParcoursLoading,
-  ParcoursNoResults,
-} from "./components/ParcoursStates"
 import { ParcoursTable } from "./components/ParcoursTable"
 import { ParcoursToolbar } from "./components/ParcoursToolbar"
 import { useParcours } from "./hooks/useParcours"
@@ -36,19 +37,35 @@ export function ParcoursPage() {
         {hasData && !isListEmpty && (
           <ParcoursToolbar
             query={query}
+            hasCriteria={explorer.hasCriteria}
             onSearch={explorer.setQ}
-            onAnnee={explorer.setAnnee}
+            onAnnee={(annee) => explorer.update({ annee })}
             onSort={explorer.setSort}
             onReset={explorer.resetCriteria}
           />
         )}
 
-        {isPending && <ParcoursLoading />}
+        {isPending && <ListLoading label="Chargement des parcours" />}
         {isError && (
-          <ParcoursError onRetry={() => refetch()} isRetrying={isRefetching} />
+          <ListError
+            title="Impossible de charger les parcours."
+            onRetry={() => refetch()}
+            isRetrying={isRefetching}
+          />
         )}
-        {isListEmpty && <ParcoursEmpty />}
-        {noResults && <ParcoursNoResults onReset={explorer.resetCriteria} />}
+        {isListEmpty && (
+          <ListEmpty
+            icon={<GraduationCap className="size-8" />}
+            title="Aucun parcours pour le moment."
+            description="Utilisez « Nouveau parcours » pour créer le premier."
+          />
+        )}
+        {noResults && (
+          <ListNoResults
+            title="Aucun parcours ne correspond à vos critères."
+            onReset={explorer.resetCriteria}
+          />
+        )}
 
         {hasData && result.items.length > 0 && (
           <>
@@ -62,7 +79,7 @@ export function ParcoursPage() {
             <div className="md:hidden">
               <ParcoursCards parcours={result.items} />
             </div>
-            <ParcoursPagination
+            <DataPagination
               result={result}
               size={query.size}
               onPage={explorer.setPage}

@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge"
-import { formatDate } from "../lib/parcoursQuery"
+import { formatDate } from "@/lib/collection/collection"
 import type { Parcours } from "../services/parcoursService"
+import { formatAnnee } from "../lib/parcoursLabels"
 
 export function ParcoursCards({ parcours }: { parcours: Parcours[] }) {
   return (
@@ -16,7 +17,7 @@ export function ParcoursCards({ parcours }: { parcours: Parcours[] }) {
               Créé le {formatDate(item.created_at)}
             </p>
           </div>
-          <Badge variant="secondary">M{item.anneeFormation}</Badge>
+          <Badge variant="secondary">{formatAnnee(item.anneeFormation)}</Badge>
         </li>
       ))}
     </ul>

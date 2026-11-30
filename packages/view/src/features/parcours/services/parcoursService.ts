@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api"
+import { apiRequest } from "@/lib/api"
 
 export type Parcours = {
   id: number
@@ -12,22 +12,17 @@ export type NewParcours = {
   anneeFormation: number
 }
 
-export async function getParcours(): Promise<Parcours[]> {
-  const response = await apiFetch("/parcours")
-  if (!response.ok) {
-    throw new Error("Impossible de charger les parcours.")
-  }
-  return response.json()
+export function getParcours(): Promise<Parcours[]> {
+  return apiRequest<Parcours[]>("/parcours", {
+    fallbackMessage: "Impossible de charger les parcours.",
+  })
 }
 
 export async function createParcours(parcours: NewParcours): Promise<Parcours> {
-  const response = await apiFetch("/parcours", {
+  const data = await apiRequest<{ parcours: Parcours }>("/parcours", {
     method: "POST",
-    body: JSON.stringify(parcours),
+    json: parcours,
+    fallbackMessage: "Le parcours n'a pas pu être créé.",
   })
-  if (!response.ok) {
-    throw new Error("Le parcours n'a pas pu être créé.")
-  }
-  const data = await response.json()
   return data.parcours
 }

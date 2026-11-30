@@ -1,11 +1,12 @@
 import { type FormEvent } from "react"
-import { CircleAlert, Loader2 } from "lucide-react"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { FormErrorAlert } from "@/components/data/FormErrorAlert"
+import { FormField } from "@/components/data/FormField"
 
 type ParcoursFormProps = {
   nom: string
@@ -14,7 +15,7 @@ type ParcoursFormProps = {
   setAnnee: (value: string) => void
   errors: { nom?: string; annee?: string }
   isPending: boolean
-  isError: boolean
+  error: unknown
   onSubmit: (e: FormEvent) => void
   onCancel: () => void
 }
@@ -26,14 +27,13 @@ export function ParcoursForm({
   setAnnee,
   errors,
   isPending,
-  isError,
+  error,
   onSubmit,
   onCancel,
 }: ParcoursFormProps) {
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-5">
-      <div className="grid gap-2">
-        <Label htmlFor="nomParcours">Nom du parcours *</Label>
+      <FormField id="nomParcours" label="Nom du parcours *" error={errors.nom}>
         <Input
           id="nomParcours"
           placeholder="Ex. : Systèmes d'information"
@@ -41,9 +41,9 @@ export function ParcoursForm({
           onChange={(event) => setNom(event.target.value)}
           disabled={isPending}
           aria-invalid={errors.nom ? true : undefined}
+          aria-describedby={errors.nom ? "nomParcours-error" : undefined}
         />
-        {errors.nom && <p className="text-destructive text-sm">{errors.nom}</p>}
-      </div>
+      </FormField>
 
       <div className="grid gap-2">
         <Label>Année de formation *</Label>
@@ -74,16 +74,7 @@ export function ParcoursForm({
         )}
       </div>
 
-      {isError && (
-        <Alert variant="destructive">
-          <CircleAlert />
-          <AlertTitle>Le parcours n'a pas été créé.</AlertTitle>
-          <AlertDescription>
-            Vérifiez que le serveur est démarré, puis réessayez. Votre saisie a
-            été conservée.
-          </AlertDescription>
-        </Alert>
-      )}
+      <FormErrorAlert title="Le parcours n'a pas été créé." error={error} />
 
       <DialogFooter>
         <Button

@@ -1,22 +1,21 @@
+import {
+  compareDate,
+  compareText,
+  type BaseQuery,
+  type CollectionSpec,
+} from "@/lib/collection/collection"
+import type { SortOption } from "@/components/data/DataToolbar"
 import type { Parcours } from "../services/parcoursService"
 
-export type SortKey = "nom" | "annee" | "date"
-export type SortDir = "asc" | "desc"
+export type ParcoursSortKey = "nom" | "annee" | "date"
 export type AnneeFilter = 1 | 2 | null
 
-export const PAGE_SIZES = [10, 25, 50] as const
-export type PageSize = (typeof PAGE_SIZES)[number]
-
-export type ParcoursQuery = {
-  q: string
+/** Requête de la liste des parcours = base commune + filtre année. */
+export type ParcoursQuery = BaseQuery<ParcoursSortKey> & {
   annee: AnneeFilter
-  sort: SortKey
-  dir: SortDir
-  page: number
-  size: PageSize
 }
 
-export const DEFAULT_QUERY: ParcoursQuery = {
+export const DEFAULT_PARCOURS_QUERY: ParcoursQuery = {
   q: "",
   annee: null,
   sort: "date",
@@ -25,94 +24,29 @@ export const DEFAULT_QUERY: ParcoursQuery = {
   size: 10,
 }
 
-export type ParcoursPageResult = {
-  items: Parcours[]
-  totalAll: number
-  totalFiltered: number
-  page: number
-  totalPages: number
-  from: number
-  to: number
+/** Tout ce qui est propre aux parcours : où chercher, quoi filtrer, comment trier. */
+export const parcoursSpec: CollectionSpec<Parcours, ParcoursQuery> = {
+  searchFields: (p) => [p.nomParcours],
+  matches: (p, query) => query.annee === null || p.anneeFormation === query.annee,
+  comparators: {
+    nom: (a, b) => compareText(a.nomParcours, b.nomParcours),
+    annee: (a, b) => a.anneeFormation - b.anneeFormation,
+    date: (a, b) => compareDate(a.created_at, b.created_at),
+  },
+  tiebreak: (a, b) => compareText(a.nomParcours, b.nomParcours) || b.id - a.id,
 }
 
-export function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim()
-}
+export const PARCOURS_SORT_OPTIONS: Array<SortOption<ParcoursSortKey>> = [
+  { value: "date-desc", label: "Plus récents", sort: "date", dir: "desc" },
+  { value: "date-asc", label: "Plus anciens", sort: "date", dir: "asc" },
+  { value: "nom-asc", label: "Nom (A → Z)", sort: "nom", dir: "asc" },
+  { value: "nom-desc", label: "Nom (Z → A)", sort: "nom", dir: "desc" },
+  { value: "annee-asc", label: "Année (M1 → M2)", sort: "annee", dir: "asc" },
+  { value: "annee-desc", label: "Année (M2 → M1)", sort: "annee", dir: "desc" },
+]
 
-export function parseDate(value: string): Date {
-  const iso = value.includes("T") ? value : value.replace(" ", "T")
-  const hasZone = /Z$|[+-]\d{2}:?\d{2}$/.test(iso)
-  return new Date(hasZone ? iso : `${iso}Z`)
-}
-
-export function formatDate(value: string): string {
-  const date = parseDate(value)
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("fr-FR")
-}
-
-function compare(a: Parcours, b: Parcours, sort: SortKey): number {
-  switch (sort) {
-    case "nom":
-      return a.nomParcours.localeCompare(b.nomParcours, "fr", {
-        sensitivity: "base",
-      })
-    case "annee":
-      return a.anneeFormation - b.anneeFormation
-    case "date":
-      return (
-        parseDate(a.created_at).getTime() - parseDate(b.created_at).getTime()
-      )
-  }
-}
-
-export function filterParcours(
-  list: Parcours[],
-  { q, annee }: Pick<ParcoursQuery, "q" | "annee">,
-): Parcours[] {
-  const needle = normalize(q)
-  return list.filter(
-    (p) =>
-      (annee === null || p.anneeFormation === annee) &&
-      (needle === "" || normalize(p.nomParcours).includes(needle)),
-  )
-}
-
-export function sortParcours(
-  list: Parcours[],
-  { sort, dir }: Pick<ParcoursQuery, "sort" | "dir">,
-): Parcours[] {
-  const sign = dir === "asc" ? 1 : -1
-  return [...list].sort(
-    (a, b) => sign * compare(a, b, sort) || compare(a, b, "nom") || b.id - a.id,
-  )
-}
-
-export function queryParcours(
-  all: Parcours[],
-  query: ParcoursQuery,
-): ParcoursPageResult {
-  const filtered = sortParcours(filterParcours(all, query), query)
-  const totalFiltered = filtered.length
-  const totalPages = Math.max(1, Math.ceil(totalFiltered / query.size))
-  const page = Math.min(Math.max(1, query.page), totalPages)
-  const start = (page - 1) * query.size
-  const items = filtered.slice(start, start + query.size)
-
-  return {
-    items,
-    totalAll: all.length,
-    totalFiltered,
-    page,
-    totalPages,
-    from: totalFiltered === 0 ? 0 : start + 1,
-    to: start + items.length,
-  }
-}
-
-export function hasActiveCriteria(query: ParcoursQuery): boolean {
-  return query.q.trim() !== "" || query.annee !== null
-}
+export const ANNEE_OPTIONS: Array<{ value: AnneeFilter; label: string }> = [
+  { value: null, label: "Tous" },
+  { value: 1, label: "M1" },
+  { value: 2, label: "M2" },
+]

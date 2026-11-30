@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast"
 import { createParcours } from "../services/parcoursService"
+import { parcoursKeys } from "./useParcours"
 
 type FormErrors = {
   nom?: string
@@ -17,7 +18,7 @@ export function useAddParcoursForm(onSuccessClose: () => void) {
   const mutation = useMutation({
     mutationFn: createParcours,
     onSuccess: async (parcours) => {
-      await queryClient.invalidateQueries({ queryKey: ["parcours"] })
+      await queryClient.invalidateQueries({ queryKey: parcoursKeys.list() })
       toast.add({
         title: "Parcours créé",
         description: `Le parcours « ${parcours.nomParcours} » a été créé.`,
